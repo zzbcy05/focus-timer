@@ -52,11 +52,13 @@ body.focusing #time{text-shadow:0 0 42px rgba(255,138,92,.35)}
 .prog{height:4px;border-radius:99px;background:#232b37;margin:18px 4px 4px;overflow:hidden}
 .prog i{display:block;height:100%;width:0;border-radius:99px;background:var(--acc);transition:width .3s linear}
 .row{display:flex;gap:9px;justify-content:center;align-items:center;margin-top:16px;flex-wrap:wrap}
-input[type=text],input[type=number],input[type=time],input[type=date]{border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:15px;background:#10141b;color:var(--ink);outline:none;text-align:center;font-family:inherit}
+input[type=text],input[type=number],input[type=time],input[type=date]{border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:15px;background:#10141b;color:var(--ink);outline:none;text-align:center;font-family:inherit;min-width:0;max-width:100%;box-sizing:border-box}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;height:45px}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:center;margin:0}
 input:focus{border-color:var(--acc)}
-.form{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
-.form label{font-size:12px;color:var(--mut);letter-spacing:.15em;display:flex;flex-direction:column;gap:6px}
-.form input{width:100%}
+.form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:6px}
+.form label{font-size:12px;color:var(--mut);letter-spacing:.15em;display:flex;flex-direction:column;gap:6px;min-width:0}
+.form input{width:100%;min-width:0;padding:10px 6px;font-size:14px}
 .form .wide{grid-column:1/-1}
 #start{background:var(--acc);color:#1a0f08;border:none;border-radius:999px;padding:15px 58px;font-size:16px;font-weight:700;letter-spacing:.4em;text-indent:.4em;cursor:pointer;box-shadow:0 12px 30px rgba(255,138,92,.35);transition:.2s}
 #start:active{transform:scale(.96)}
@@ -96,11 +98,13 @@ input:focus{border-color:var(--acc)}
 /* timeline + planner */
 .tl{position:relative;padding-left:20px}
 .tl:before{content:"";position:absolute;left:5px;top:8px;bottom:8px;width:2px;background:var(--line);border-radius:2px}
-.tl>div{position:relative;padding:10px 0;border-bottom:1px solid #1e2631}
+.tl>div{position:relative;padding:10px 28px 10px 0;border-bottom:1px solid #1e2631}
 .tl>div:last-child{border:none}
 .tl>div:before{content:"";position:absolute;left:-19px;top:16px;width:10px;height:10px;border-radius:50%;background:var(--c,#ff8a5c);box-shadow:0 0 0 3px var(--card)}
-.tl b{font-weight:600}.tl span{color:var(--mut);font-size:13px;font-family:var(--mono)}
-.tl .del{float:right;color:var(--dim);background:none;border:none;font-size:16px;cursor:pointer}
+.tl b{font-weight:600;white-space:nowrap}.tl span{color:var(--mut);font-size:13px;font-family:var(--mono)}
+.tl .meta{display:block;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl .tag{font-style:normal;white-space:nowrap}
+.tl .del{position:absolute;right:0;top:10px;color:var(--dim);background:none;border:none;font-size:16px;cursor:pointer;padding:2px}
 .empty{color:var(--mut);text-align:center;padding:24px 0;font-size:14px;line-height:1.8}
 .planner{display:grid;grid-template-columns:34px repeat(6,1fr);gap:3px;align-items:center}
 .planner i{font-style:normal;font-size:10px;color:var(--dim);font-family:var(--mono);text-align:right;padding-right:5px}
@@ -115,11 +119,11 @@ input:focus{border-color:var(--acc)}
 .nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
 .nav button{border:1px solid var(--line);background:#10141b;color:var(--ink);border-radius:999px;width:36px;height:36px;font-size:16px;cursor:pointer}
 .nav b{font-size:16px;letter-spacing:.15em}
-.bars{display:flex;align-items:flex-end;gap:6px;height:150px;margin-top:10px}
-.bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
-.bars i{display:block;width:100%;background:linear-gradient(180deg,#ffb25c,var(--acc));border-radius:6px 6px 2px 2px;min-height:3px}
-.bars span{font-size:11px;color:var(--mut)}
-.bars .v{font-family:var(--mono);font-size:10px}
+.bars{display:flex;align-items:flex-end;gap:4px;height:150px;margin-top:10px}
+.bars div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.bars i{display:block;width:100%;background:linear-gradient(180deg,#ffb25c,var(--acc));border-radius:6px 6px 2px 2px;min-height:3px;flex:none}
+.bars span{font-size:10px;color:var(--mut);white-space:nowrap;line-height:1.2;height:12px}
+.bars .v{font-family:var(--mono);font-size:10px;min-height:12px}
 /* habits */
 .habit{display:flex;align-items:center;gap:14px;padding:14px 2px;border-bottom:1px solid #1e2631}
 .habit:last-child{border:none}
@@ -212,7 +216,7 @@ input:focus{border-color:var(--acc)}
 <label>日期<input type="date" id="aDate"></label>
 <label>开始时间<input type="time" id="aStart"></label>
 <label>时长（分钟）<input type="number" id="aMin" min="1" max="1440" placeholder="如 40"></label>
-<label>或结束时间<input type="time" id="aEnd"></label>
+<label>或结束时间（可不填）<input type="time" id="aEnd"></label>
 <label class="wide">科目<input type="text" id="aContent" list="contentList" placeholder="如 背单词" style="text-align:left"><datalist id="contentList"></datalist></label>
 </div>
 <p class="note" style="margin-top:10px">忘记开计时也能补：时长和结束时间填一个就行，两个都填以结束时间为准。补录会算进全部统计。</p>
@@ -436,7 +440,7 @@ function renderDay(){const t=dayCur;$('dayPick').value=t;
    ph+=`<div class="${c?'f':''}" ${c?`style="background:${colorOf(c)}" title="${esc(c)}"`:''}></div>`}}
  $('planner').innerHTML=ph;
  $('timeline').innerHTML=list.length?list.map(s=>{const a=new Date(s.start),b=new Date(s.end);
-  return `<div style="--c:${colorOf(s.content)}"><button class="del" data-id="${s.id}">✕</button><b>${esc(s.content)}</b> <span>${pad(a.getHours())}:${pad(a.getMinutes())} – ${pad(b.getHours())}:${pad(b.getMinutes())} · ${s.min} 分钟${s.manual?' · 补录':''}${s.distract?' · 离开'+s.distract+'次':''}</span></div>`}).join('')
+  return `<div style="--c:${colorOf(s.content)}"><button class="del" data-id="${s.id}">✕</button><b>${esc(s.content)}</b><span class="meta">${pad(a.getHours())}:${pad(a.getMinutes())} – ${pad(b.getHours())}:${pad(b.getMinutes())} · ${s.min} 分钟${s.manual?' · <em class="tag">补录</em>':''}${s.distract?' · 离开'+s.distract+'次':''}</span></div>`}).join('')
   :'<div class="empty">'+(t===today()?'今天还没有学习记录，开始第一段吧。':'这天没有学习记录。')+'</div>';
  $('timeline').querySelectorAll('.del').forEach(b=>b.onclick=()=>{data.sessions=data.sessions.filter(s=>s.id!=b.dataset.id);save();renderAll()})}
 $('dayPick').onchange=e=>{if(e.target.value){dayCur=e.target.value;renderDay()}};
@@ -444,6 +448,7 @@ $('dayPick').onchange=e=>{if(e.target.value){dayCur=e.target.value;renderDay()}}
 /* manual add （补录） */
 $('addBtn').onclick=()=>{const f=$('addForm');f.classList.toggle('hidden');
  if(!f.classList.contains('hidden')){$('aDate').value=dayCur;
+  if(!$('aStart').value){const n=new Date();$('aStart').value=pad(n.getHours())+':'+pad(n.getMinutes())}
   $('contentList').innerHTML=data.contents.map(c=>`<option value="${esc(c)}">`).join('');
   if(!$('aContent').value)$('aContent').value=content}};
 $('aCancel').onclick=()=>$('addForm').classList.add('hidden');
