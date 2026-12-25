@@ -192,6 +192,11 @@ input:focus{border-color:var(--acc)}
 <div><b id="sWeek">0</b><span>本周分钟</span></div>
 </div>
 </div></details>
+<details class="card"><summary>云同步 · 数据备份</summary><div class="inner">
+<p class="note" id="syncStatus">设一个同步码，记录自动存云端，换手机输入同一个码就回来。</p>
+<div class="row"><input id="syncCode" placeholder="同步码，如 zhang2027" autocomplete="off"><button class="ghost" id="syncOn">开启同步</button></div>
+<div class="row"><button class="ghost" id="expBtn">导出备份</button><button class="ghost" id="impBtn">导入备份</button><input type="file" id="impFile" accept=".json" hidden></div>
+</div></details>
 <details class="card"><summary>每日提醒</summary><div class="inner">
 
 <div class="row" style="justify-content:flex-start;margin:0">
@@ -275,7 +280,7 @@ if(!data){data={sessions:[],legacy:{},habits:[],remind:'',remindedOn:'',contents
 if(!data.colors)data.colors={};
 if(!data.goalMin)data.goalMin=180;
 data.contents.forEach((c,i)=>{if(!data.colors[c])data.colors[c]=PALETTE[i%PALETTE.length]});
-function save(){localStorage.setItem(KEY,JSON.stringify(data))}
+function save(){data._u=Date.now();localStorage.setItem(KEY,JSON.stringify(data));syncPush()}
 const pad=n=>String(n).padStart(2,'0');
 const dstr=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>dstr(new Date());
@@ -532,4 +537,51 @@ renderAll();resetDisplay();ui();
  if(mode==='down'&&!paused&&(endAt-Date.now())<=0){complete(true);toast('你不在的时候也学完了，已记录');return}
  tick();if(!paused)timer=setInterval(tick,250);
  toast('接着刚才的学习')}catch(e){localStorage.removeItem(SKEY)}})();
+
+/* cloud sync (Supabase focus_sync) + backup */
+const SB_URL='https://nhdbpmdivaptjzwjdayu.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5oZGJwbWRpdmFwdGp6d2pkYXl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2NjcyNzAsImV4cCI6MjExMTI0MzI3MH0.lFcZ9K5ImiKeBSMqsnoi-491Wqnhj0-JDKiBMDGw_R8';
+let syncCode=localStorage.getItem('focus-sync-code')||'',syncTimer=null,syncing=false;
+const sbH={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'};
+function syncMsg(t){const e=$('syncStatus');if(e)e.textContent=t}
+function mergeCloud(c){if(!c||typeof c!=='object')return;
+ const seen=new Set(data.sessions.map(x=>x.date+'|'+x.start+'|'+x.content+'|'+x.min));
+ (c.sessions||[]).forEach(x=>{const k=x.date+'|'+x.start+'|'+x.content+'|'+x.min;if(!seen.has(k)){data.sessions.push(x);seen.add(k)}});
+ data.sessions.sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+ Object.assign(data.legacy,c.legacy||{});
+ (c.contents||[]).forEach(x=>{if(!data.contents.includes(x))data.contents.push(x)});
+ Object.assign(data.colors,c.colors||{});
+ (c.habits||[]).forEach(h=>{const m=data.habits.find(x=>x.name===h.name);if(m)Object.assign(m.done,h.done||{});else data.habits.push(h)});
+ if((c._u||0)>(data._u||0)){if(c.goalMin)data.goalMin=c.goalMin;if(c.remind!==undefined)data.remind=c.remind}
+}
+async function syncPull(){if(!syncCode)return;
+ try{const r=await fetch(SB_URL+'/rest/v1/focus_sync?code=eq.'+encodeURIComponent(syncCode)+'&select=data,updated_at',{headers:sbH});
+  if(!r.ok)throw 0;const rows=await r.json();
+  if(rows.length){mergeCloud(rows[0].data);localStorage.setItem(KEY,JSON.stringify(data));renderAll();
+   syncMsg('云同步已开启 · 记录自动存云端，换手机输入同步码「'+syncCode+'」即可')}
+  else{syncMsg('云同步已开启 · 正在把记录存到云端');syncPush(true)}
+ }catch(e){syncMsg('云同步暂时连不上，记录先存本机，连上自动补传')}}
+function syncPush(now){if(!syncCode||syncing&&!now)return;clearTimeout(syncTimer);
+ syncTimer=setTimeout(async()=>{syncing=true;
+  try{const r=await fetch(SB_URL+'/rest/v1/focus_sync',{method:'POST',
+   headers:{...sbH,'Prefer':'resolution=merge-duplicates'},
+   body:JSON.stringify({code:syncCode,data:data,updated_at:new Date().toISOString()})});
+   if(r.ok)syncMsg('云同步已开启 · 已存云端 '+new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}));
+   else syncMsg('云同步暂时连不上，记录先存本机，连上自动补传');
+  }catch(e){syncMsg('离线中，记录先存本机，连上自动补传')}
+  syncing=false},now?0:1500)}
+$('syncCode').value=syncCode;
+$('syncOn').onclick=()=>{const v=$('syncCode').value.trim();
+ if(v.length<4){toast('同步码至少4个字符');return}
+ syncCode=v;localStorage.setItem('focus-sync-code',v);toast('同步码已保存');syncPull().then(()=>syncPush(true))};
+if(syncCode)syncPull();
+window.addEventListener('online',()=>syncPush(true));
+$('expBtn').onclick=()=>{const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+ a.download='专注记录备份-'+today()+'.json';a.click()};
+$('impBtn').onclick=()=>$('impFile').click();
+$('impFile').onchange=e=>{const f=e.target.files[0];if(!f)return;
+ f.text().then(t=>{try{const c=JSON.parse(t);if(!c.sessions)throw 0;
+  if(!confirm('导入备份会合并进现有记录，继续？'))return;
+  mergeCloud(c);save();renderAll();toast('备份已导入')}catch(x){toast('这个文件不对，没动你的记录')}})};
 </script></body></html>
